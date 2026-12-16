@@ -1,0 +1,20 @@
+# simulator artifacts
+sim_build/
+results.xml
+*.vcd
+*.fst
+*.ghw
+iverilog.out
+obj_dir/
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# editors / OS
+*~
+.DS_Store
+
+# local overrides
+*.local

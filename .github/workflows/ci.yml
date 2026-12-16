@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "37 4 * * *"   # nightly: full ACVP + Wycheproof
+
+jobs:
+  lint-and-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog verilator python3-pip
+      - name: Python deps
+        run: pip install --break-system-packages cocotb pytest
+      - name: Lint (verilator -Wall)
+        run: |
+          fail=0
+          for f in rtl/core/*.v rtl/mem/*.v rtl/top/*.v; do
+            [ -e "$f" ] || continue
+            t=$(basename "$f" .v)
+            echo "== lint $f"
+            verilator --lint-only -Wall -I rtl/core "$f" --top-module "$t" || fail=1
+          done
+          exit $fail
+      - name: Unit tests (Icarus + cocotb)
+        run: |
+          fail=0
+          for d in tb/cocotb/*/; do
+            [ -f "$d/Makefile" ] || continue
+            echo "== test $d"
+            make -C "$d" SIM=icarus || fail=1
+          done
+          exit $fail
+      - name: Fast ACVP subset (-44, 40 tests/mode)
+        run: python3 scripts/run_acvp.py --acvp-dir vectors/acvp --filter ML-DSA-44 --limit 200
+
+  nightly-full:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pip
+      - name: Python deps
+        run: pip install --break-system-packages pytest
+      - name: Full ACVP (all modes, all parameter sets)
+        run: python3 scripts/run_acvp.py --acvp-dir vectors/acvp
+      - name: Wycheproof
+        run: python3 scripts/run_wycheproof.py --dir vectors/wycheproof
