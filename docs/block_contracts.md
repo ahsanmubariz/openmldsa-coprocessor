@@ -32,11 +32,15 @@ Each block gets `tb/cocotb/<block>/` with a `Makefile` and `test_*.py`:
 ```make
 SIM ?= icarus
 TOPLEVEL_LANG ?= verilog
-VERILOG_SOURCES = $(PWD)/../../rtl/core/<files>.v
+# NOTE: from tb/cocotb/<block>/ the repo root is ../../../ (THREE levels up)
+VERILOG_SOURCES = $(PWD)/../../../rtl/core/<files>.v
 TOPLEVEL = <toplevel>
 MODULE = test_<block>
 include $(shell cocotb-config --makefiles)/Makefile.sim
 ```
+
+(Earlier revision of this document showed `../../` — that was wrong and
+causes "No rule to make target"; use `../../../`.)
 
 Run with `PATH=/tmp/oml314/bin:$PATH make -C tb/cocotb/<block> SIM=icarus`
 (cocotb 2.1 on Python 3.14; Verilator sim is unavailable — cocotb 2.1 needs
