@@ -107,16 +107,6 @@ def gen_rejbnd(cases: int, rng: random.Random) -> list:
     return out
 
 
-def gen_mask(cases: int, rng: random.Random) -> list:
-    out = []
-    for ps in (44, 65, 87):
-        for _ in range(max(1, cases // 3)):
-            seed = bytes(rng.randrange(256) for _ in range(64))
-            kappa = rng.choice([0, 1, 5, 255, 256, 65535])
-            y = m.expand_mask(seed, kappa, ps)
-            out.append({"seed": hx(seed), "kappa": kappa, "ps": ps,
-                        "gamma1": m.PARAMS[ps]["gamma1"], "y": y})
-    return out
 
 
 def gen_siball(cases: int, rng: random.Random) -> list:
@@ -224,7 +214,6 @@ def main():
         "modmul.json": gen_modmul(64, rng),
         "sampler_rejntt.json": gen_rejntt(args.cases, rng),
         "sampler_rejbnd.json": gen_rejbnd(args.cases, rng),
-        "sampler_mask.json": gen_mask(args.cases, rng),
         "sampler_siball.json": gen_siball(args.cases, rng),
         "sampler_expanda.json": gen_expanda(max(1, args.cases // 4), rng),
         "packunpack.json": gen_pack(args.cases, rng),

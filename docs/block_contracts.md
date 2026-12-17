@@ -219,15 +219,21 @@ count < 256). Output coeffs signed [7:0] two's complement (range [-4,4]).
 (TB feeds SHAKE256(seed) bytes.) Vectors: `vectors/sampler_rejbnd.json`
 — `{seed:hex(66B), eta, coeffs[256]}`.
 
-### 4c. `sampler_mask.v` — ExpandMask (Algorithm 34)
-Extra inputs: `kappa[15:0]`, `gamma1_19` (1: gamma1=2^19 -> c=20 bits;
-0: gamma1=2^17 -> c=18), `num_polys[3:0]` (l = 4/5/7). For r = 0..num_polys-1
-consumes exactly 32*c bytes, BitUnpacks 256 coefficients: chunk = c bits
-little-endian; y = gamma1 - chunk_value. Output signed [21:0] (range
-[-gamma1+1, gamma1]); `coeff_last` with the final coefficient of the final
-polynomial. (TB feeds, per r, SHAKE256(seed || LE16(kappa+r), 32*c).)
-Vectors: `vectors/sampler_mask.json` — `{seed:hex(64B), kappa, ps, gamma1,
-y[l][256]}`.
+### 4c. `sampler_expandmask.v` — ExpandMask (Algorithm 34)
+Extra inputs: `kappa[15:0]` (rejection-loop counter), `ps_sel[1:0]`
+(00: -44 γ1=2^17 c=18 l=4; 01: -65 γ1=2^19 c=20 l=5; 10: -87 c=20 l=7;
+11 reserved -> -44). The seed source re-seeds Keccak per polynomial r:
+SHAKE256(rho_dd || LE16(kappa + r)) squeezed for 32*c bytes; `poly_kappa`
+outputs (kappa + r) mod 2^16 for the polynomial being consumed so the Sign
+top builds each seed. BitUnpack: chunk = c bits little-endian;
+y = gamma1 - chunk in [-gamma1+1, gamma1], output signed [22:0];
+`coeff_last` with the final coefficient of the final polynomial; no
+rejection sampling — every chunk yields one coefficient. Pull policy:
+`byte_ready` high exactly while the FSM waits for a byte; source holds
+byte_in/byte_valid stable until the handshake edge. Replaces the retired
+`sampler_mask.v` (same algorithm, dummy-kappa/[21:0] interface).
+Vectors: generated in-TB from `mldsa_ref.expand_mask` (LE16-wrap and
+range-extreme cases included) — no static vector file.
 
 ### 4d. `sampler_siball.v` — SampleInBall (Algorithm 29)
 Extra input `tau[7:0]` (39/49/60). Consumes 8 sign bytes -> h bits (h[k] =
