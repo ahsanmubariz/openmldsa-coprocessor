@@ -1,21 +1,47 @@
-# simulator artifacts
+# ---- simulator artifacts (Icarus / Verilator / cocotb) ----
 sim_build/
-results.xml
+obj_dir/
+*.vvp
+*.out
+iverilog.out
 *.vcd
 *.fst
 *.ghw
-iverilog.out
-obj_dir/
+*.wav
+results.xml
+coverage.xml
+junit.xml
 
-# python
+# debug datapath dumps (OPENMLODSA_DEBUG)
+*.hex
+oml_dbg_*
+
+# ---- python ----
 __pycache__/
 *.pyc
+*.pyo
 .pytest_cache/
+.coverage
+coverage.*
+htmlcov/
+*.egg-info/
+.venv/
+venv/
 
-# editors / OS
-*~
-.DS_Store
-
-# local overrides
-*.local
+# ---- agent / tooling local state ----
 .qwen/
+
+# ---- editors / OS ----
+*~
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# ---- local overrides / temp ----
+*.local
+*.tmp
+*.bak
+/core
