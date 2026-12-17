@@ -29,7 +29,7 @@ clarify it live in [docs/adr/ADR-0002](adr/ADR-0002-v1-implementation-decisions.
 | RejNTTPoly / RejBoundedPoly / ExpandMask / SampleInBall | `rtl/core/sampler_*.v` | §4 | M1 (agent-built, pending review) |
 | Pointwise ops (ADD/SUB/MUL/P2R/DEC/HB/LB/MakeHint/UseHint) | `rtl/core/pointwise.v` | §5 | M1 (agent-built, pending review) |
 | Bit pack/unpack + hint pack/unpack + w1Encode | `rtl/core/packunpack.v` | §6 | M1 (agent-built, pending review) |
-| 1R1W memory wrapper (4 coeff/word; FPGA/ASIC/sim) | `rtl/mem/mem_wrap.v` | BRIEF §5 | done (ASIC macro swap at M5) |
+| 1R1W memory wrapper (4 coeff/word; FPGA/ASIC/sim ifdef branches) | `rtl/mem/mem_wrap.v` | BRIEF §5 | done (sim path validated; hw branches untested) |
 | Top + control | `rtl/top/` | this doc | M2/M3 |
 
 ## Data flow highlights (FIPS 204 literal)

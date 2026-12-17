@@ -1,7 +1,8 @@
 # OpenMLDSA
 
 Open-source **ML-DSA (FIPS 204) secure co-processor**: synthesizable
-Verilog RTL → FPGA prototype (Artix-7) → ASIC hardening (LibreLane, sky130).
+Verilog RTL, validated entirely in simulation — no FPGA or ASIC hardware
+targets in v1.
 
 > **Security posture (v1): this is an unprotected reference design.**
 > It makes **no side-channel security claim** — no masking, no shuffling,
@@ -19,23 +20,20 @@ Personal, open-source research project (single maintainer). Apache-2.0.
 | M1 building blocks | in progress — Keccak, modmul/NTT, samplers, pointwise, pack/unpack implemented in parallel against frozen contracts ([docs/block_contracts.md](docs/block_contracts.md)) |
 | M2 Verify top-level | planned (build order per BRIEF: Verify → KeyGen → Sign) |
 | M3 KeyGen + Sign | planned |
-| M4 FPGA (Arty A7-100T) | planned |
-| M5 LibreLane (sky130) | planned |
-| M6 v2 (masking/TRNG/TVLA) | planned |
+| M4 validation closeout (full ACVP + Wycheproof on both simulators) | planned |
+| v2 masking/TRNG (future, unscheduled; no hardware) | planned |
 
 ## Repository layout
 
 ```
 rtl/core/    keccak, modmul, ntt, sampler_*, pointwise, packunpack (+ zetas.vh ROM)
-rtl/mem/     mem_wrap (1R1W, 4 coeff/word, FPGA/ASIC/sim portability wrapper)
+rtl/mem/     mem_wrap (1R1W, 4 coeff/word; sim flop-array path validated)
 rtl/top/     top-level integration (M2+)
 model/       mldsa_ref.py golden model (ACVP-validated), vector_gen.py
 tb/cocotb/   per-block testbenches (Icarus; Verilator lint-only, see ADR-0002)
 scripts/     run_acvp.py, run_wycheproof.py, gen_zetas_vh.py
 vectors/     NIST ACVP + Wycheproof (vendored) + generated block vectors
 docs/        architecture, register map, security, ADRs, block contracts
-fpga/        Arty A7-100T constraints/bridge/host driver (M4)
-asic/        LibreLane configs (M5)
 ```
 
 ## Quickstart

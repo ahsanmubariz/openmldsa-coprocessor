@@ -1,9 +1,9 @@
 # OpenMLDSA: development brief
 
 Open-source ML-DSA (FIPS 204) secure co-processor.
-Path: Verilog RTL and simulation → FPGA prototype → ASIC hardening with LibreLane.
+Path: Verilog RTL + simulation-based validation. No FPGA or ASIC hardware targets in v1.
 
-Status: research brief, 2026-12-16. Numbers marked *(verify)* come from secondary sources or memory and must be checked before they drive a decision.
+Status: research brief, 2026-12-16 (rev 2026-12-17: FPGA and ASIC milestones removed — software validation only). Numbers marked *(verify)* come from secondary sources or memory and must be checked before they drive a decision.
 Nature: **personal, open-source research project** (single maintainer). Not a product, not on any certification path, and it contains no employer or partner material.
 
 ---
@@ -14,8 +14,7 @@ Nature: **personal, open-source research project** (single maintainer). Not a pr
 
 - **Algorithm:** KeyGen, Sign and Verify for ML-DSA-44/65/87, selectable at runtime. ML-DSA-65 is the primary target.
 - **Correctness:** bit-exact against NIST ACVP vectors (keyGen, sigGen, sigVer), with the pure interface and ctx.
-- **FPGA:** runs on an Artix-7 100T and is driven from a host PC.
-- **ASIC:** hardens cleanly through LibreLane (DRC/LVS/STA clean) on an open PDK.
+- **Validation:** simulation-only (cocotb on Icarus + Verilator) against NIST ACVP and Wycheproof vectors. No FPGA or ASIC hardware in v1; the RTL stays synthesizable-clean so a future hardware phase could reuse it, but nothing in v1 targets hardware.
 - **Security:** v1 baseline security (§6). It is **not** side-channel hardened. Masking is v2.
 
 **Non-goals (whole project):** production silicon, certification (CAVP / FIPS 140-3 / CC), and any claim of side-channel security before v2 has passed TVLA.
@@ -97,7 +96,7 @@ Otherwise write it fresh, following §4 and using OSH and Adams Bridge as refere
 | Memory | 1R1W synchronous SRAM banks, 4 coefficients per word, behind `mem_wrap` | About 57 KB for -87 in Adams Bridge *(verify)*. Size for -65 first and measure. This is the dominant ASIC area. |
 | Interface | Register file plus mailbox: CMD, STATUS, PARAM_SET, key slot, message stream FIFO, result FIFO | See §6 for security rules. |
 
-**Performance target** *(Adams Bridge-class, -87, 4 butterflies, verify)*: KeyGen ≈ 16k cycles, Verify ≈ 19k cycles, Sign ≈ 27k cycles per loop (≈ 105k on average). Clock targets are ≥ 100 MHz on Artix-7 and ≥ 50 MHz on a 130 nm open PDK.
+**Performance target** *(Adams Bridge-class, -87, 4 butterflies, verify)*: KeyGen ≈ 16k cycles, Verify ≈ 19k cycles, Sign ≈ 27k cycles per loop (≈ 105k on average). Cycle counts are measured in simulation; v1 has no clock-frequency target (no hardware).
 
 ---
 
@@ -109,28 +108,16 @@ Otherwise write it fresh, following §4 and using OSH and Adams Bridge as refere
 | Unit and integration sim | Verilator 5 + **cocotb**, Icarus 12 as a second simulator | Python testbenches call `dilithium-py` and `mldsa-native`. |
 | Formal (small blocks) | SymbiYosys | FSMs, sequencer, memory arbiter, address generators. Not the datapath. |
 | Coverage | `verilator --coverage`, cocotb-coverage | |
-| FPGA | **Vivado on Arty A7-100T / XC7A100T first.** Open flow (openXC7, or Yosys + nextpnr-ecp5 on an ECP5-85F) as a second target. | Host interface is UART (or SPI) to a register bridge. A Python host replays the same ACVP vectors. LiteX/VexRiscv Wishbone only if an SoC demo is needed. |
-| ASIC | **LibreLane 3.0.x** (pin 3.0.17, move to 3.1 once final), run in Docker now and Nix later | Config in YAML/JSON. SRAMs go in as macros (`MACROS`, `USE_POWER_PINS`). The flow is flat. |
-| CI | GitHub Actions | Each push runs lint, unit tests and a fast ACVP subset. Nightly runs the full ACVP set, the FPGA synth report and a LibreLane harden of the sub-blocks. |
+| CI | GitHub Actions | Each push runs lint, unit tests and a fast ACVP subset. Nightly runs the full ACVP + Wycheproof sets on both simulators. |
 
-**Local machine today:** Verilator 5.032, Icarus 12, Docker 27 and Python 3.14 are present. Yosys, cocotb, Nix and LibreLane are missing. Use a venv on Python 3.12 or 3.13 for cocotb, and the LibreLane Docker image.
+**Local machine today:** Verilator 5.032, Icarus 12 and Python 3.14 are present; cocotb runs from a venv under /tmp (chip-design-env314). Yosys, Nix and LibreLane are not needed — no hardware targets.
 
-### PDK choice
-
-| PDK | For | Against |
-|---|---|---|
-| **sky130** | Most mature flow, most community examples (Caravel/OpenFrame, OpenRAM, DFFRAM). | Low density, so 16–57 KB of SRAM is big. ChipFoundry adds DRC rules it does not publish, so submit early. |
-| IHP sg13g2 | Denser, has SRAM macros, free open MPW | The free slot is about 2 mm², too small for a full core. |
-| gf180mcu | Cheap large slots (wafer.space) | Least dense. |
-
-**Recommendation:** use sky130 as the first hardening target, because it has the most documented open-flow examples. Harden the NTT and Keccak blocks early to get real area numbers, then re-evaluate sg13g2. Shuttle calendars for 2026–27 are **unconfirmed** for IHP, ChipFoundry and wafer.space Run 3.
-
-### Portability rules (FPGA ↔ ASIC)
-- Every RAM goes through `mem_wrap` with `ifdef FPGA` (inferred BRAM), `ifdef ASIC` (PDK macro) and the default (a flop array for simulation). Port lists are identical across all three.
+### Synthesizability rules (kept so a future hardware phase stays cheap)
+- Every RAM goes through `mem_wrap`. v1 validates the default simulation branch (flop array); the `ifdef FPGA` / `ifdef ASIC` branches exist but are untested.
 - No vendor primitives (BRAM36, DSP48, PLL) outside wrappers. Write plain `*` and use your own reduction.
 - One reset style across the design: synchronous, active-low. Large memories are not reset.
 - No latches, tristates, `initial` blocks in logic, or clock gating in shared RTL.
-- One `defines.vh` per target. The same cocotb tests run on RTL, the FPGA netlist and the post-PnR gate-level netlist.
+- The same cocotb tests run on RTL under both simulators (Icarus and Verilator).
 - Masked logic (v2) needs `keep` / don't-touch constraints so Yosys does not merge shares. Plan the hierarchy for this now.
 
 ---
@@ -155,7 +142,7 @@ Otherwise write it fresh, following §4 and using OSH and Adams Bridge as refere
 
 All IDs come from search summaries, so read the papers before relying on them.
 
-**FPGA leakage assessment (v2 prep):** fixed-vs-random TVLA on a ChipWhisperer CW305/CW310 (Artix-7). FPGA leakage is not representative of silicon.
+**Leakage assessment (v2, deferred):** TVLA requires physical hardware (ChipWhisperer + a dev board); no hardware exists for this project, so v2 masking validation stays at RTL/simulation level unless hardware becomes available.
 
 ---
 
@@ -167,8 +154,6 @@ openmldsa/
   model/          python golden helpers, vector loaders (ACVP, Wycheproof)
   tb/cocotb/      per-block and top-level tests
   formal/         sby files
-  fpga/arty_a7/   constraints, uart bridge, build script; host/ python driver
-  asic/librelane/ config.yaml per block + top, macros/
   docs/           architecture.md, register map, security.md, ADRs
   .github/workflows/
 ```
@@ -183,9 +168,9 @@ openmldsa/
 | M1 | Building blocks | Keccak (SHAKE128/256), NTT/INTT, reduction, samplers and pack/unpack each pass cocotb tests against the golden model with randomized vectors. Formal on the sequencer and FSMs. Verilator lint clean. |
 | M2 | **Verify** | Top-level Verify passes all ACVP sigVer and Wycheproof vectors for -44/65/87. Cycle count recorded. |
 | M3 | KeyGen + Sign | ACVP keyGen and sigGen pass (deterministic and hedged-with-injected-rnd, with ctx). Verify-after-sign and zeroize tested, including negative tests. |
-| M4 | FPGA | Arty A7-100T runs the full ACVP set from the host over UART. Fmax, LUT/FF/BRAM/DSP and cycles are reported. Open-flow build attempted. |
-| M5 | LibreLane | NTT and Keccak hardened on sky130 first (area and timing). Then the full core with SRAM macros: DRC/LVS clean, STA met at the target clock, gate-level sim passes a vector subset. |
-| M6 | v2 planning | Masking and TRNG design, TVLA setup, shuttle selection |
+| M4 | Validation closeout | Full matrix green: ACVP keyGen/sigGen/sigVer + Wycheproof for -44/65/87 on both simulators (Icarus + Verilator), lint clean, cycle counts recorded, negative/error-path tests included. |
+
+**v2 (future, unscheduled):** first-order masking and TRNG design at RTL level, validated in simulation. TVLA and any FPGA/ASIC hardware phase are out of scope unless hardware becomes available.
 
 ---
 
@@ -194,16 +179,13 @@ openmldsa/
 Decided (2026-12-16):
 - **Scope:** research only, solo maintainer, public from day one.
 - **Licence:** Apache-2.0 for project code (it includes a patent grant). If code is forked from ML-DSA-OSH, keep its MIT notice in `LICENSES/` and in file headers.
-- **Bus:** Wishbone B4 classic slave register interface. It fits LiteX on FPGA and is simple to bridge to APB later. The FPGA host reaches it through a UART→Wishbone bridge.
+- **Bus:** Wishbone B4 classic slave register interface. Driven directly by the cocotb testbenches in v1; simple to bridge to APB or a host later.
 
 Open (owner: maintainer):
-1. **Fork ML-DSA-OSH or clean-room rewrite?** Decided at the M0 gate.
-2. **Primary parameter set for area tuning:** -65 is assumed. -87 is needed if CNSA 2.0-style requirements apply.
-3. **PDK and shuttle**, once M5 block-level area numbers exist.
-4. **Tape out at all?** Self-funded shuttle cost vs stopping at a DRC/LVS-clean GDS. Decide after M5.
+1. **Fork ML-DSA-OSH or clean-room rewrite?** Decided at the M0 gate (clean-room, ADR-0001).
+2. **Primary parameter set:** -65 is assumed. -87 is needed if CNSA 2.0-style requirements apply.
 
 ## 10. Unverified items to close in M0
 - FIPS 204 errata contents. ACVP keyGen/sigVer folder paths.
 - ML-DSA-OSH resource and cycle tables (ePrint 2025/2337) and its NOTICE/license chain.
-- Real sizes and speed of sky130 SRAM macros. IHP SRAM macro sizes. 2026–27 shuttle calendars and slot areas.
 - Attack-paper IDs and claims in §6.
