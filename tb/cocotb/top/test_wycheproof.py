@@ -51,7 +51,10 @@ async def wycheproof_verify(dut):
         n_set = 0
         for g in d["testGroups"]:
             pk = hx(g["publicKey"])
-            assert len(pk) == {44: 1312, 65: 1952, 87: 2592}[ps]
+            # Wycheproof ships 4 malformed-pk groups per file (pklen ±1
+            # byte, 1 test each, all expect invalid). The DUT's S_PK
+            # flags len_err when the driven length != pklen_r at pk_last,
+            # so drive these like any other test — no hard assert.
             for t in g["tests"]:
                 if limit and n_set >= limit:
                     break
