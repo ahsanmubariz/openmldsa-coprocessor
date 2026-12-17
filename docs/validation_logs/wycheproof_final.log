@@ -1,0 +1,35 @@
+rm -f results.xml
+mkdir -p sim_build
+/usr/bin/iverilog -o sim_build/sim.vvp -s mldsa_verify_top -g2012 -f sim_build/cmds.f -I/home/peruri-ahsan/Documents/openmldsa/tb/cocotb/top/../../..//rtl/core  /home/peruri-ahsan/Documents/openmldsa/tb/cocotb/top/../../..//rtl/top/mldsa_verify_top.v /home/peruri-ahsan/Documents/openmldsa/tb/cocotb/top/../../..//rtl/core/keccak.v /home/peruri-ahsan/Documents/openmldsa/tb/cocotb/top/../../..//rtl/core/modmul.v /home/peruri-ahsan/Documents/openmldsa/tb/cocotb/top/../../..//rtl/core/ntt.v /home/peruri-ahsan/Documents/openmldsa/tb/cocotb/top/../../..//rtl/core/pointwise.v /home/peruri-ahsan/Documents/openmldsa/tb/cocotb/top/../../..//rtl/core/packunpack.v /home/peruri-ahsan/Documents/openmldsa/tb/cocotb/top/../../..//rtl/core/sampler_rejntt.v /home/peruri-ahsan/Documents/openmldsa/tb/cocotb/top/../../..//rtl/core/sampler_siball.v /home/peruri-ahsan/Documents/openmldsa/tb/cocotb/top/../../..//rtl/core/stream_fifo.v /home/peruri-ahsan/Documents/openmldsa/tb/cocotb/top/../../..//rtl/mem/mem_wrap.v
+/home/peruri-ahsan/chip-design-env314/lib/python3.14/site-packages/cocotb_tools/makefiles/simulators/Makefile.icarus:68: Using MODULE is deprecated, please use COCOTB_TEST_MODULES instead.
+rm -f results.xml
+COCOTB_TEST_MODULES=test_wycheproof COCOTB_TESTCASE=  COCOTB_TOPLEVEL=mldsa_verify_top TOPLEVEL_LANG=verilog       \
+	 /usr/bin/vvp -m /home/peruri-ahsan/chip-design-env314/lib/python3.14/site-packages/cocotb/libs/libcocotbvpi_icarus.so   sim_build/sim.vvp   
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/usr/lib/x86_64-linux-gnu/libpython3.14.so.1.0'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:233  in gpi_load_users                  Running entry func 'initialize' from loaded library '/home/peruri-ahsan/chip-design-env314/lib/python3.14/site-packages/cocotb/simulator.cpython-314-x86_64-linux-gnu.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:114  in initialize                      Using Python 3.14.0 interpreter at /home/peruri-ahsan/chip-design-env314/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1797511230
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /home/peruri-ahsan/chip-design-env314/lib/python3.14/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 12.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_wycheproof.wycheproof_verify (1/1)
+    45.00ns WARNING  py.warnings                        /home/peruri-ahsan/Documents/openmldsa/tb/cocotb/top/test_wycheproof.py:49: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/peruri-ahsan/Documents/openmldsa/vectors/wycheproof/mldsa_44_verify_test.json' mode='r' encoding='UTF-8'>
+                                                          d = json.load(open(os.path.join(WY_DIR, fname)))
+246768965.00ns INFO     cocotb.mldsa_verify_top            mldsa_44_verify_test.json: 180 tests run
+246768965.00ns WARNING  py.warnings                        /home/peruri-ahsan/Documents/openmldsa/tb/cocotb/top/test_wycheproof.py:49: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/peruri-ahsan/Documents/openmldsa/vectors/wycheproof/mldsa_65_verify_test.json' mode='r' encoding='UTF-8'>
+                                                          d = json.load(open(os.path.join(WY_DIR, fname)))
+696747415.00ns INFO     cocotb.mldsa_verify_top            mldsa_65_verify_test.json: 210 tests run
+696747415.00ns WARNING  py.warnings                        /home/peruri-ahsan/Documents/openmldsa/tb/cocotb/top/test_wycheproof.py:49: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/peruri-ahsan/Documents/openmldsa/vectors/wycheproof/mldsa_87_verify_test.json' mode='r' encoding='UTF-8'>
+                                                          d = json.load(open(os.path.join(WY_DIR, fname)))
+1502540195.00ns INFO     cocotb.mldsa_verify_top            mldsa_87_verify_test.json: 241 tests run
+1502540195.00ns INFO     cocotb.mldsa_verify_top            Wycheproof verify RTL run: 631/631 passed
+1502540195.00ns INFO     cocotb.regression                  test_wycheproof.wycheproof_verify passed
+1502540195.00ns INFO     cocotb.regression                  *******************************************************************************************
+                                                        ** TEST                               STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        *******************************************************************************************
+                                                        ** test_wycheproof.wycheproof_verify   PASS   1502540195.00        8950.42     167873.78  **
+                                                        *******************************************************************************************
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0               1502540195.00        8950.42     167873.73  **
+                                                        *******************************************************************************************
+WY_EXIT=0
