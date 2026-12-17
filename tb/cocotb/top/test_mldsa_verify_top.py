@@ -8,8 +8,10 @@ Group coverage (preHash/HashML-DSA groups are skipped, out of v1 scope):
   - external interface: ctx + msg streams (DUT builds M' internally)
   - internal interface with 'mu':  mu injection via mu stream
                                   (test_mode=1, mu_en=1)
-  - internal interface with 'message': message holds M'; the TB strips the
-    0x00||len header and re-drives ctx + msg so the DUT rebuilds the same M'
+  - internal interface with 'message': 'message' holds representative bytes
+    hashed straight into mu (mu = SHAKE256(tr||message), tr = SHAKE256(pk);
+    golden verify_internal, 45/45). Not a well-formed M' (no 0x00 header),
+    so the TB hashes mu and injects it via the mu path.
 
 Env knobs:
   LIMIT_TESTS  tests per group (default 1; 0 = all)
@@ -22,6 +24,7 @@ The `cycles` counter is never reset by rst_n, so the TB snapshots it before
 start and reports the delta.
 """
 
+import hashlib
 import json
 import os
 
@@ -193,13 +196,16 @@ async def acvp_sigver(dut):
                 ctx, msg, mu = b"", b"", hx(t["mu"])
                 test_mode, mu_en = 1, 1
             elif iface == "internal":
-                mp = hx(t["message"])  # M'
-                assert mp[0] == 0x00, "M' header byte"
-                ctxlen = mp[1]
-                ctx = mp[2:2 + ctxlen]
-                msg = mp[2 + ctxlen:]
-                mu = None
-                test_mode, mu_en = 0, 0
+                # NIST 'message' = representative bytes hashed straight
+                # into mu: mu = SHAKE256(tr || message), tr = SHAKE256(pk)
+                # (golden verify_internal; 45/45 on tg8/10/12). The first
+                # byte is NOT the M' 0x00 header, so the DUT cannot
+                # rebuild it from ctx/msg streams — hash mu in the TB and
+                # inject it through the mu path.
+                tr = hashlib.shake_256(pk).digest(64)
+                mu = hashlib.shake_256(tr + hx(t["message"])).digest(64)
+                ctx, msg = b"", b""
+                test_mode, mu_en = 1, 1
             else:
                 ctx, msg = hx(t.get("context", "")), hx(t["message"])
                 mu = None
