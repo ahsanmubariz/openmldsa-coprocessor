@@ -118,25 +118,35 @@ async def run_verify(dut, ps, pk, sig, ctx, msg, mu, test_mode, mu_en):
 
     await drive_bytes(dut, dut.pk_valid, dut.pk_byte, dut.pk_ready,
                       dut.pk_last, pk, "pk")
-    if ctx:
-        await drive_bytes(dut, dut.ctx_valid, dut.ctx_byte, dut.ctx_ready,
-                          None, ctx, "ctx")
-    if msg:
-        await drive_bytes(dut, dut.msg_valid, dut.msg_byte, dut.msg_ready,
-                          dut.msg_last, msg, "msg")
-    else:
-        # zero-length message still needs a valid+last terminator cycle
-        while int(dut.msg_ready.value) != 1:
-            await step(dut)
-        dut.msg_valid.value = 1
-        dut.msg_last.value = 1
-        await step(dut)
-        dut.msg_valid.value = 0
-        dut.msg_last.value = 0
     if mu is not None:
+        # mu injection (test_mode=1): the DUT goes S_MU_SEL -> S_MU_INJ and
+        # never enters S_MU, so msg_ready/ctx_ready are never asserted.
+        # Driving the msg stream here would wait forever (that hung the
+        # first full sweep for 43 min until vvp died). No ctx/msg handshake.
         assert len(mu) == 64
         await drive_bytes(dut, dut.mu_valid, dut.mu_byte, dut.mu_ready,
                           None, mu, "mu")
+    else:
+        if ctx:
+            await drive_bytes(dut, dut.ctx_valid, dut.ctx_byte,
+                              dut.ctx_ready, None, ctx, "ctx")
+        if msg:
+            await drive_bytes(dut, dut.msg_valid, dut.msg_byte,
+                              dut.msg_ready, dut.msg_last, msg, "msg")
+        else:
+            # zero-length message still needs a valid+last terminator cycle
+            cyc = 0
+            while int(dut.msg_ready.value) != 1:
+                await step(dut)
+                cyc += 1
+                if cyc > CYCLE_LIMIT:
+                    raise AssertionError("msg_ready never asserted "
+                                         "(zero-length msg terminator)")
+            dut.msg_valid.value = 1
+            dut.msg_last.value = 1
+            await step(dut)
+            dut.msg_valid.value = 0
+            dut.msg_last.value = 0
     await drive_bytes(dut, dut.sig_valid, dut.sig_byte, dut.sig_ready,
                       dut.sig_last, sig, "sig")
     return await wait_done(dut, cyc_base)
