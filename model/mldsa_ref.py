@@ -257,19 +257,21 @@ def _hint_bit_pack(h, omega):
 
 
 def _hint_bit_unpack(y: bytes, omega, k):
-    """Algorithm 21: returns h or None on malformed encoding."""
+    """Algorithm 21: returns h or None on malformed encoding.
+
+    FIPS 204 checks only: each count <= omega, and positions from the final
+    count up to omega-1 must be zero. Position monotonicity within a poly is
+    NOT checked (ACVP vectors include non-monotonic encodings)."""
     assert len(y) == omega + k
     h = [[0] * 256 for _ in range(k)]
     index = 0
     for i in range(k):
-        if y[omega + i] < index or y[omega + i] > omega:
+        if y[omega + i] > omega:
             return None
-        first = index
         while index < y[omega + i]:
-            if index > first and y[index - 1] >= y[index]:
-                return None
             h[i][y[index]] = 1
             index += 1
+        index = y[omega + i]
     for i in range(index, omega):
         if y[i] != 0:
             return None

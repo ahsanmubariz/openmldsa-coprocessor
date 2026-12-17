@@ -33,7 +33,15 @@ module keccak (
   output reg  [7:0]  out_byte,
   output reg         out_valid,
   output reg         busy,
-  output reg         done          // 1-cycle pulse after the last out_byte
+  output reg         done,         // 1-cycle pulse after the last out_byte
+  // Source-side feed permission. The contract requires msg_valid to be
+  // presented only while phase == S_ABSORB; a source with a registered
+  // feed (byte appears one cycle after its decision edge) needs a
+  // NEXT-cycle guarantee, so absorb_ok asserts only when a byte pushed
+  // now will be absorbed without the block leaving S_ABSORB — i.e. the
+  // byte currently presented (if any) is neither the rate-boundary byte
+  // nor the msg_last byte.
+  output wire        absorb_ok
 );
 
   // ------------------------------------------------------------------
@@ -65,6 +73,10 @@ module keccak (
   // rate helpers (rate is always a multiple of 8, rate-1 ends a lane)
   wire [7:0] rate_w    = shake_l ? 8'd168 : 8'd136;
   wire [7:0] rate_m1   = rate_w - 8'd1;
+
+  // See absorb_ok port description: safe for registered-feed sources.
+  assign absorb_ok = (phase == S_ABSORB) &&
+                     !(msg_valid && (msg_last || (bc == rate_m1)));
   wire [4:0] pad_lane  = rate_w[7:3] - 5'd1;     // lane holding byte rate-1
   wire [5:0] bc_sh     = {bc[2:0], 3'b000};      // byte shift inside lane
   wire [63:0] msg_ext  = {56'd0, msg_byte};
