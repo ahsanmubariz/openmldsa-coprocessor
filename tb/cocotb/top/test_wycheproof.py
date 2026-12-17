@@ -61,8 +61,18 @@ async def wycheproof_verify(dut):
                 want = t["result"] == "valid"
 
                 drive_sig = sig if sig else b"\x00"  # handshake + len_err
-                rv, cyc = await T.run_verify(dut, ps, pk, drive_sig,
-                                             ctx, msg, None, 0, 0)
+                if len(ctx) > 255:
+                    # Wycheproof "context too long" invalid vectors (tcId=5
+                    # per file, 256-byte ctx). FIPS 204 caps len(ctx) at 255
+                    # (8-bit length prefix in M'), and the DUT's ctx_len port
+                    # is 8 bits wide — an over-long context is structurally
+                    # undrivable, i.e. rejected by construction. Drive an
+                    # empty ctx (mu will mismatch -> reject) and expect 0.
+                    rv, cyc = await T.run_verify(dut, ps, pk, drive_sig,
+                                                 b"", msg, None, 0, 0)
+                else:
+                    rv, cyc = await T.run_verify(dut, ps, pk, drive_sig,
+                                                 ctx, msg, None, 0, 0)
                 n_run += 1
                 n_set += 1
                 if bool(rv) == want:
