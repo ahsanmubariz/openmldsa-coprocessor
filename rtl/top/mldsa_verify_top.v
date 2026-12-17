@@ -568,13 +568,19 @@ module mldsa_verify_top #(
 
             // ------------------------- mu path select -----------------------
             S_MU_SEL: begin
-                k_start     <= 1'b1;          // mu = SHAKE256(tr || M', 64)
-                k_shake128  <= 1'b0;
-                k_out_bytes <= 32'd64;
                 if (mu_en && test_mode && !illegal_mu) begin
+                    // mu injection: mu arrives on the mu stream; NO mu-hash
+                    // session. Starting keccak here would open an absorb
+                    // session that never gets msg_last (S_MU is skipped),
+                    // so the core stays busy in S_ABSORB forever and every
+                    // later k_start (ExpandA, c~ check) is ignored -> the
+                    // FSM hangs waiting for k_seen. (tg7 first-test hang.)
                     state_r <= S_MU_INJ;
                     mu_cnt  <= 8'd0;
                 end else begin
+                    k_start     <= 1'b1;      // mu = SHAKE256(tr || M', 64)
+                    k_shake128  <= 1'b0;
+                    k_out_bytes <= 32'd64;
                     state_r <= S_MU;
                     ph_r    <= 3'd0;
                     fc      <= 16'd0;
