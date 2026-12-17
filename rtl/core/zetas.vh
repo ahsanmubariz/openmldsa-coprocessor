@@ -272,7 +272,10 @@ endfunction
 function [22:0] neg_zeta_of;
   input [7:0] addr;
   begin
-    neg_zeta_of = (23'd0 - zeta_of(addr));
+    // Negation must be mod q, not mod 2^23: (0 - z) in 23-bit logic
+    // wraps to 2^23 - z, and 2^23 = 8191 (mod q), so that is 8191 too
+    // large. Subtract from q = 8380417 instead (q - z is exact, 0 < z < q).
+    neg_zeta_of = (23'd8380417 - zeta_of(addr));
   end
 endfunction
 

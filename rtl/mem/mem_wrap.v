@@ -2,8 +2,8 @@
 // mem_wrap: 1R1W synchronous memory wrapper, 4 coefficients per word.
 //
 // Portability rules (BRIEF.md section 5): identical port list for FPGA,
-// ASIC and simulation. The default/flop implementation below is what
-// Verilator/Icarus simulate and what Vivado/Yosys infer BRAM from.
+// ASIC and simulation. The default/flop implementation below is what the
+// simulators execute and what Vivado/Yosys infer BRAM from.
 // The `ASIC` branch swaps in the PDK SRAM macro (sky130) at M5; until the
 // macro wrapper exists it falls back to the flop array so the flow never
 // breaks. Memory contents are intentionally NOT reset (large memories are
@@ -42,13 +42,19 @@ module mem_wrap #(
     reg [DW-1:0] mem [0:WORDS-1];
 
     // Read port holds its value when re is low (matches 1R1W SRAM macro
-    // behavior more closely than zeroing, and infers BRAM cleanly).
+    // behavior more closely than zeroing, and infers BRAM cleanly). The
+    // memory array itself is never reset; rst_n only clears the read-data
+    // register, per the portability rules in the header.
     always @(posedge clk) begin
-        if (we) begin
-            mem[waddr] <= wdata;
-        end
-        if (re) begin
-            rdata <= mem[raddr];
+        if (!rst_n) begin
+            rdata <= {DW{1'b0}};
+        end else begin
+            if (we) begin
+                mem[waddr] <= wdata;
+            end
+            if (re) begin
+                rdata <= mem[raddr];
+            end
         end
     end
 `endif

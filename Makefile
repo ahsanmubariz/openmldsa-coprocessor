@@ -28,7 +28,7 @@ lint:
 	for f in $(RTL_ALL); do \
 	  t=$$(basename $$f .v); \
 	  echo "== lint $$f"; \
-	  verilator --lint-only -Wall -I rtl/core $$f --top-module $$t || fail=1; \
+	  verilator --lint-only -Wall -Irtl/core $$f --top-module $$t || fail=1; \
 	done; \
 	exit $$fail
 
