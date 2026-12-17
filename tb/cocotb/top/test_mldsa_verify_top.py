@@ -137,7 +137,10 @@ async def run_verify(dut, ps, pk, sig, ctx, msg, mu, test_mode, mu_en):
             await drive_bytes(dut, dut.msg_valid, dut.msg_byte,
                               dut.msg_ready, dut.msg_last, msg, "msg")
         else:
-            # zero-length message still needs a valid+last terminator cycle
+            # Zero-length message: per the Keccak absorb contract (keccak.v
+            # header), a single cycle with msg_last=1 and msg_valid=0 (no
+            # byte). Driving msg_valid=1 here would make the DUT absorb a
+            # stale byte into M' and corrupt mu.
             cyc = 0
             while int(dut.msg_ready.value) != 1:
                 await step(dut)
@@ -145,10 +148,9 @@ async def run_verify(dut, ps, pk, sig, ctx, msg, mu, test_mode, mu_en):
                 if cyc > CYCLE_LIMIT:
                     raise AssertionError("msg_ready never asserted "
                                          "(zero-length msg terminator)")
-            dut.msg_valid.value = 1
+            dut.msg_valid.value = 0
             dut.msg_last.value = 1
             await step(dut)
-            dut.msg_valid.value = 0
             dut.msg_last.value = 0
     await drive_bytes(dut, dut.sig_valid, dut.sig_byte, dut.sig_ready,
                       dut.sig_last, sig, "sig")

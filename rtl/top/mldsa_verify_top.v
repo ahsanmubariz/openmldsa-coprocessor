@@ -625,6 +625,16 @@ module mldsa_verify_top #(
                         k_msg_byte  <= msg_byte;
                         k_msg_last  <= msg_last;
                         if (msg_last) ph_r <= 3'd5;
+                    end else if (msg_last) begin
+                        // Zero-length message: the Keccak absorb contract
+                        // (keccak.v header) is a single cycle with
+                        // msg_last=1 and msg_valid=0 — NO byte. k_msg_valid
+                        // stays at its per-cycle default 0; pulse k_msg_last
+                        // so Keccak pads right after the len(ctx) byte. (If
+                        // this branch is missing, a valid+last terminator is
+                        // absorbed as a stale message byte and mu is wrong.)
+                        k_msg_last <= 1'b1;
+                        ph_r       <= 3'd5;
                     end
                 end
                 default: begin                // wait for the mu squeeze
