@@ -733,6 +733,12 @@ module mldsa_verify_top #(
 
             // ------------------- hint unpack (S_SIG_H) ----------------------
             S_SIG_H: begin
+                // op-5's err can pulse in ANY phase: the S_HUT trailing check
+                // runs AFTER the final coeff bit is emitted, by which time
+                // phase 2 has exited to phase 3 (wycheproof tcId=17
+                // trailing-nonzero slipped through until this covered all
+                // phases). Latch unconditionally, every cycle of S_SIG_H.
+                if (pu_err) h_err <= 1'b1;
                 case (ph_r)
                 3'd0: begin
                     pu_start <= 1'b1;         // HINT_BIT_UNPACK a=omega, b=k
@@ -756,7 +762,6 @@ module mldsa_verify_top #(
                     end
                 end
                 3'd2: begin
-                    if (pu_err) h_err <= 1'b1;
                     if (pu_coeff_valid) begin
                         h_mem[ht[10:0]] <= pu_coeff_out[0];
                         ht <= ht + 12'd1;

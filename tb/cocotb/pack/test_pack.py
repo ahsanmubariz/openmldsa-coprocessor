@@ -267,15 +267,8 @@ async def test_malformed_hints(dut):
     c = bytearray(valid)
     c[omega] = omega + 1
     cases["count>omega"] = bytes(c)
-    # 2. count byte < running index at poly 1 (idx = 2 there)
-    c = bytearray(valid)
-    c[omega + 1] = 0
-    cases["count<idx"] = bytes(c)
-    # 3. non-strictly-increasing positions within poly 0: [10, 5]
-    c = bytearray(valid)
-    c[1] = 5
-    cases["non-increasing"] = bytes(c)
-    # 4. trailing nonzero byte after the final index (slot 4..omega-1)
+    # 2. trailing nonzero byte after the final index (slot 4..omega-1)
+    #    (wycheproof tcId=17 "non-zero padding in hints" class)
     c = bytearray(valid)
     c[10] = 200
     cases["trailing-nonzero"] = bytes(c)
@@ -284,6 +277,26 @@ async def test_malformed_hints(dut):
             "model does not reject %s — test vector wrong" % name
         res = await run_stream(dut, OP_FUNP, omega, k, byts=y)
         assert res["err"] >= 1, "err did not pulse for malformed case %s" % name
+
+    # 3. Contract-only malformed: block_contracts.md op-5 rules "positions
+    #    within a poly not strictly increasing" and "y[omega+i] < running
+    #    index" are err cases, but the RELAXED golden (monotonicity check
+    #    dropped 2026-12-17 for ACVP cross-compat) ACCEPTS both. The DUT
+    #    follows the contract; the golden over-accepts — documented
+    #    divergence, tighten golden only with ACVP evidence in hand.
+    contract_only = {}
+    c = bytearray(valid)
+    c[1] = 5  # poly 0 positions [10, 5] — not strictly increasing
+    contract_only["non-monotonic"] = bytes(c)
+    c = bytearray(valid)
+    c[omega + 1] = 0  # poly 1 count 0 < running index 2
+    contract_only["count<idx"] = bytes(c)
+    for name, y in contract_only.items():
+        assert ref.hint_bit_unpack(y, omega, k) is not None, \
+            "golden no longer over-accepts %s — update this section" % name
+        res = await run_stream(dut, OP_FUNP, omega, k, byts=y)
+        assert res["err"] >= 1, \
+            "err did not pulse for contract-malformed case %s" % name
 
     # 5. Regression: counts [1,2,3,4] with an all-zero positions region
     #    (every poly reads position 0). The golden model ACCEPTS this
