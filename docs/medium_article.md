@@ -70,22 +70,18 @@ I also made a deliberate spec decision here: **canonicalize**. Reject non-zero p
 
 After the fixes, the full validation matrix is green:
 
-| Gate | Result |
-|---|---|
-| Verilator lint (`-Wall`, 14 RTL files) | clean |
-| ACVP KeyGen (DUT, Icarus) | **75/75** byte-exact |
-| ACVP SigVer (external + internal interfaces) | **135/135** |
-| ACVP SigGen full sweep | **270/270** byte-exact |
-| Wycheproof Verify (-44/-65/-87) | **631/631** |
-| Golden-model crosschecks + negative tests | all green |
+- Verilator lint (`-Wall`, 14 RTL files): clean
+- ACVP KeyGen (DUT, Icarus): **75/75** byte-exact
+- ACVP SigVer (external + internal interfaces): **135/135**
+- ACVP SigGen full sweep: **270/270** byte-exact
+- Wycheproof Verify (-44/-65/-87): **631/631**
+- Golden-model crosschecks + negative tests: all green
 
-Measured performance (Icarus cycle counts, 10 ns clock):
+Measured performance (Icarus cycle counts, 10 ns clock), ML-DSA-44 / -65 / -87:
 
-| Operation | ML-DSA-44 | ML-DSA-65 | ML-DSA-87 |
-|---|---|---|---|
-| KeyGen | 78k cycles | 127k | 194k |
-| Sign (avg) | 508k | 1,002k | 1,092k |
-| Verify (avg) | 143k | 219k | 340k |
+- KeyGen: 78k / 127k / 194k cycles
+- Sign (avg): 508k / 1,002k / 1,092k
+- Verify (avg): 143k / 219k / 340k
 
 Sign variance is dominated by rejection sampling: the worst -87 signature took 4.0M cycles, the best 505k. That spread is the algorithm, not the hardware — and it's why a deterministic cycle budget matters when you size a secure element for ML-DSA.
 
